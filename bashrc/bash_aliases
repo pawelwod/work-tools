@@ -12,7 +12,7 @@ else
     PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\n\$ '
 fi
 
-for f in ~/.bash_{gitaliases,p4aliases}; do
+for f in ~/.bash_gitaliases; do
 	if [ -f $f ]; then
 		. $f
 	else
@@ -20,7 +20,7 @@ for f in ~/.bash_{gitaliases,p4aliases}; do
 	fi
 done
 
-# Any configuration that can be epplied e.g.: invoke git_aliases
+# Any configuration that can be epplied at the end
 if [ -f ~/.bash_config ]; then
 	. ~/.bash_config
 fi
