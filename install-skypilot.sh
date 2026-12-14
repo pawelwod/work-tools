@@ -6,9 +6,10 @@
 #
 # Użycie:
 #   sudo VAST_API_KEY=twoj_klucz ./install-skypilot.sh
+#   sudo GIT_REPO=https://github.com/skypilot-org/skypilot.git ./install-skypilot.sh
 #   (bez VAST_API_KEY skrypt zapyta interaktywnie; Enter = pomiń)
 #
-# Opcjonalne zmienne: SKY_USER, PY_BIN (np. python3.12), API_HOST
+# Opcjonalne zmienne: SKY_USER, PY_BIN (np. python3.12), API_HOST, GIT_REPO
 set -euo pipefail
 
 SKY_USER="${SKY_USER:-skypilot}"
@@ -17,6 +18,7 @@ PIPX_HOME="$SKY_HOME/.local/share/pipx"
 PIPX_BIN_DIR="$SKY_HOME/.local/bin"
 PY_BIN="${PY_BIN:-python3}"        # jeśli SkyPilot nie zainstaluje się na nowym Pythonie: PY_BIN=python3.12
 API_HOST="${API_HOST:-127.0.0.1}"  # 0.0.0.0 tylko za reverse proxy / z autoryzacją!
+GIT_REPO="${GIT_REPO:-}"
 SERVICE="skypilot-api"
 
 [[ $EUID -eq 0 ]] || { echo "Uruchom jako root (sudo)." >&2; exit 1; }
@@ -45,8 +47,15 @@ if ! id "$SKY_USER" &>/dev/null; then
 fi
 install -d -m 750 -o "$SKY_USER" -g "$SKY_USER" "$SKY_HOME"
 
-echo ">>> SkyPilot + Vast.ai przez pipx"
-as_sky pipx install --force --python "$PY_BIN" "skypilot[vast]"
+if [[ -n "$GIT_REPO" ]]; then
+  echo ">>> SkyPilot + Vast.ai z repozytorium: $GIT_REPO"
+  GIT_REPO_URL="$GIT_REPO"
+  [[ "$GIT_REPO_URL" == git+* ]] || GIT_REPO_URL="git+$GIT_REPO_URL"
+  as_sky pipx install --force --python "$PY_BIN" "skypilot[vast] @ $GIT_REPO_URL"
+else
+  echo ">>> SkyPilot + Vast.ai przez pipx"
+  as_sky pipx install --force --python "$PY_BIN" "skypilot[vast]"
+fi
 as_sky pipx install --force --python "$PY_BIN" vastai   # CLI 'vastai'
 
 echo ">>> Klucz API Vast.ai"
