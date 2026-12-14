@@ -33,6 +33,46 @@ as_sky() {
     "$@"
 }
 
+if [[ -d /run/systemd/system ]] && systemctl is-active --quiet "$SERVICE"; then
+  echo ">>> Usługa $SERVICE jest uruchomiona. Co zrobić z klastrami SkyPilot?"
+  if [[ ! -t 0 ]]; then
+    echo "BŁĄD: wymagana jest interaktywna sesja, aby wybrać działanie dla klastrów." >&2
+    exit 1
+  fi
+
+  echo "  1) Przerwij instalację"
+  echo "  2) Zatrzymaj wszystkie instancje (sky stop -a)"
+  echo "  3) Zniszcz wszystkie instancje (sky down -a)"
+  echo "  4) Pomiń — pozostaw instancje bez zmian"
+  if ! read -r -p "Wybór [1-4]: " cluster_action; then
+    echo "BŁĄD: nie udało się odczytać wyboru." >&2
+    exit 1
+  fi
+
+  case "$cluster_action" in
+    1)
+      echo "Przerwano instalację."
+      exit 1
+      ;;
+    2)
+      as_sky sky stop -a
+      ;;
+    3)
+      as_sky sky down -a
+      ;;
+    4)
+      echo "Pozostawiam instancje bez zmian."
+      ;;
+    *)
+      echo "BŁĄD: nieprawidłowy wybór '$cluster_action'; wpisz 1, 2, 3 lub 4." >&2
+      exit 1
+      ;;
+  esac
+
+  echo ">>> Zatrzymuję usługę $SERVICE przed reinstalacją"
+  systemctl stop "$SERVICE"
+fi
+
 echo ">>> Zależności systemowe"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
