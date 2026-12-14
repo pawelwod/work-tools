@@ -7,6 +7,8 @@
 # Użycie:
 #   sudo VAST_API_KEY=twoj_klucz ./install-skypilot.sh
 #   sudo GIT_REPO=https://github.com/skypilot-org/skypilot.git ./install-skypilot.sh
+#   sudo GIT_REPO=https://github.com/skypilot-org/skypilot.git@moja-galaz ./install-skypilot.sh
+#   (bez @moja-galaz używana jest domyślna gałąź repozytorium)
 #   (bez VAST_API_KEY skrypt zapyta interaktywnie; Enter = pomiń)
 #
 # Opcjonalne zmienne: SKY_USER, PY_BIN (np. python3.12), API_HOST, GIT_REPO
