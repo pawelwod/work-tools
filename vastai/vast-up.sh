@@ -27,8 +27,8 @@ for OFFER in $(vastai search offers "$QUERY" -o 'dph+' --raw | jq -r '.[:5][].id
 done
 [ -n "$INST" ] || { echo "żadna oferta nie przyjęła wynajmu" >&2; exit 1; }
 
-D="instances/$INST"
-mkdir -p instances
+D="instances/active/$INST"
+mkdir -p instances/active
 mkdir "$D"
 exec > >(tee -a "$D/log") 2>&1
 export LOG_ACTIVE=1
