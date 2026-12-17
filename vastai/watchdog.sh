@@ -6,7 +6,10 @@ LIMIT=$(( ${1:?minuty} * 60 ))
 # sshd sam zamyka martwe połączenia (np. po awarii hosta)
 sed -i '/^ClientAlive/d' /etc/ssh/sshd_config
 printf 'ClientAliveInterval 15\nClientAliveCountMax 3\n' >> /etc/ssh/sshd_config
-kill -HUP "$(cat /run/sshd.pid)"
+for p in /proc/[0-9]*; do
+  [ -r "$p/cmdline" ] || continue
+  case "$(tr '\0' ' ' < "$p/cmdline")" in */sbin/sshd*) kill -HUP "${p#/proc/}"; break;; esac
+done
 
 LAST=$(date +%s)
 while sleep 30; do

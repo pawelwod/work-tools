@@ -16,8 +16,15 @@ ssh_tunel_up() {
       -L "$PORT:127.0.0.1:$PORT" -p "$SSH_PORT" "root@$SSH_HOST"
 }
 
-QUERY="num_gpus=1 verified=True rentable=True reliability>0.98 direct_port_count>=2 inet_down>=300 cuda_vers>=12.0 gpu_ram>=$MIN_VRAM disk_space>=$DISK dph<=$MAX_PRICE gpu_name in [$GPU_NAMES]"
-ONSTART="cd /app && nohup ./llama-server -hf $HF_MODEL --host 127.0.0.1 --port $PORT $LLAMA_ARGS > /tmp/llama.log 2>&1 & echo $(base64 -w0 watchdog.sh) | base64 -d > /root/watchdog.sh; nohup bash /root/watchdog.sh ${WATCHDOG_MIN:-10} > /tmp/watchdog.log 2>&1 &"
+QUERY="num_gpus=1 verified=True rentable=True \
+ reliability>0.98 direct_port_count>=2 inet_down>=300 cuda_vers>=12.0 \
+ gpu_ram>=$MIN_VRAM disk_space>=$DISK dph<=$MAX_PRICE gpu_name in [$GPU_NAMES]"
+
+ONSTART="cd /app && nohup ./llama-server \
+ -hf $HF_MODEL --host 127.0.0.1 \
+ --port $PORT $LLAMA_ARGS > /tmp/llama.log 2>&1 \
+ & echo $(base64 -w0 watchdog.sh) | base64 -d > /root/watchdog.sh; \
+ nohup bash -x /root/watchdog.sh ${WATCHDOG_MIN:-10} > /tmp/watchdog.log 2>&1 &"
 
 INST=""
 for OFFER in $(vastai search offers "$QUERY" -o 'dph+' --raw | jq -r '.[:5][].id'); do

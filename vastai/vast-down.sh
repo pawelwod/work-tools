@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")"
+#cd "$(dirname "$0")"
 INST=${1:-}
 if [ -z "$INST" ]; then
   shopt -s nullglob
