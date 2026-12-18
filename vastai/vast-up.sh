@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
+
+#
+# vast-up.sh - uruchamia instancję VAST AI z modelem i ustawia tunel SSH do portu serwera modelu.
+# $1 - plik modelu
+#
+
 set -euo pipefail
 MODEL=${1:?użycie: $0 <plik konfiguracyjny>}
 MODEL=$(realpath "$MODEL")
+
 BL=$(realpath -m "${VAST_BLACKLIST:-vast-blacklist.txt}")
+
 cd "$(dirname "$0")"
+
 source "$MODEL"
 NAME=$(basename "$MODEL" .conf)
 
