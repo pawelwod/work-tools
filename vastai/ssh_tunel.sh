@@ -13,7 +13,7 @@ case "$ACTION" in
     fi
     ssh -f -N -M -S "$SOCK" -o ExitOnForwardFailure=yes \
         -o ServerAliveInterval=15 -o ServerAliveCountMax=3 "${SSH_OPTS[@]}" \
-        -L "$PORT:127.0.0.1:$PORT" -p "$SSH_PORT" "root@$SSH_HOST" ;;
+        -L "0.0.0.0:$PORT:127.0.0.1:$PORT" -p "$SSH_PORT" "root@$SSH_HOST" ;;
   down) ssh -S "$SOCK" -O exit x ;;
   *) echo "użycie: $0 up|down [id]" >&2; exit 1 ;;
 esac

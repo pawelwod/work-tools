@@ -19,4 +19,5 @@ D="$ROOT/instances/active/$INST"
 [ -d "$D" ] || { echo "brak instancji $INST w instances/active" >&2; exit 1; }
 source "$D/conf"
 SSH_OPTS=(-o UserKnownHostsFile="$D/known_hosts" -o StrictHostKeyChecking=accept-new)
+[ -n "${QUIET:-}" ] && return
 echo "instancja $INST: root@$SSH_HOST:$SSH_PORT, tunel 127.0.0.1:$PORT, model ${HF_MODEL:-?}, conf: $D/conf" >&2
