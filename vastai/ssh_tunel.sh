@@ -4,5 +4,5 @@ ROOT=${ROOT:-$(dirname "$(realpath "${BASH_SOURCE[0]}")")}
 shift
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/instance.sh"
 
-# Call the tunnel creation function with all arguments
-create_tunnel "$@"
+# Call the tunnel management function with all arguments
+manage_ssh_tunnel "$@"

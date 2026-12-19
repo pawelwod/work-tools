@@ -19,8 +19,8 @@ model_ready() {
 	curl -sSf "http://127.0.0.1:$PORT/v1/models" && echo
 }
 
-# create_tunnel <action> - creates or destroys SSH tunnel
-create_tunnel() {
+# manage_ssh_tunnel <action> - creates or destroys SSH tunnel
+manage_ssh_tunnel() {
 	local action="$1"
 	
 	if [ -z "$action" ]; then
