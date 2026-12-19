@@ -22,7 +22,6 @@ model_ready() {
 # create_tunnel <action> - creates or destroys SSH tunnel
 create_tunnel() {
 	local action="$1"
-	local sock="$D/ssh.sock"
 	
 	if [ -z "$action" ]; then
 		echo "Błąd: Brak akcji (up|down)" >&2
@@ -31,17 +30,17 @@ create_tunnel() {
 	
 	case "$action" in
 		up)
-			if [ -S "$sock" ]; then
-				ssh -S "$sock" -O check x && exit 0
-				rm -f "$sock"
+			if [ -S "$SSH_SOCK" ]; then
+				ssh -S "$SSH_SOCK" -O check x && exit 0
+				rm -f "$SSH_SOCK"
 			fi
-			ssh -f -N -M -S "$sock" -o ExitOnForwardFailure=yes \
+			ssh -f -N -M -S "$SSH_SOCK" -o ExitOnForwardFailure=yes \
 				-o ServerAliveInterval=15 -o ServerAliveCountMax=3 "${SSH_OPTS[@]}" \
 				-L "0.0.0.0:$PORT:127.0.0.1:$PORT" -p "$SSH_PORT" "root@$SSH_HOST"
 			return $?
 			;;
 		down)
-			ssh -S "$sock" -O exit x
+			ssh -S "$SSH_SOCK" -O exit x
 			return $?
 			;;
 		*)
@@ -50,6 +49,9 @@ create_tunnel() {
 			;;
 	esac
 }
+
+# Global SSH socket path
+SSH_SOCK="$D/ssh.sock"
 
 if [ -n "${NO_INSTANCE:-}" ]; then
 	return

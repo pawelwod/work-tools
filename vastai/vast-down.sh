@@ -12,7 +12,8 @@ if [ -z "$INST" ]; then
 fi
 D="instances/active/$INST"
 [ -z "${LOG_ACTIVE:-}" ] && [ -d "$D" ] && exec > >(tee -a "$D/log") 2>&1
-ssh -S "$D/ssh.sock" -O exit x || true
+source "./instance.sh"
+ssh -S "$SSH_SOCK" -O exit x || true
 vastai destroy instance "$INST" -y || exit
 echo "zniszczona: $INST"
 if [ -d "$D" ]; then mkdir -p instances/destroyed; mv "$D" instances/destroyed/; fi
