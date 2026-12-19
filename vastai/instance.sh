@@ -19,6 +19,38 @@ model_ready() {
 	curl -sSf "http://127.0.0.1:$PORT/v1/models" && echo
 }
 
+# create_tunnel <action> - creates or destroys SSH tunnel
+create_tunnel() {
+	local action="$1"
+	local sock="$D/ssh.sock"
+	
+	if [ -z "$action" ]; then
+		echo "Błąd: Brak akcji (up|down)" >&2
+		return 1
+	fi
+	
+	case "$action" in
+		up)
+			if [ -S "$sock" ]; then
+				ssh -S "$sock" -O check x && exit 0
+				rm -f "$sock"
+			fi
+			ssh -f -N -M -S "$sock" -o ExitOnForwardFailure=yes \
+				-o ServerAliveInterval=15 -o ServerAliveCountMax=3 "${SSH_OPTS[@]}" \
+				-L "0.0.0.0:$PORT:127.0.0.1:$PORT" -p "$SSH_PORT" "root@$SSH_HOST"
+			return $?
+			;;
+		down)
+			ssh -S "$sock" -O exit x
+			return $?
+			;;
+		*)
+			echo "Błąd: Nieznana akcja $action. Użycie: $0 up|down" >&2
+			return 1
+			;;
+	esac
+}
+
 if [ -n "${NO_INSTANCE:-}" ]; then
 	return
 fi
