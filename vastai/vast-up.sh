@@ -15,6 +15,7 @@ cd "$(dirname "$0")"
 
 source "$MODEL"
 NAME=$(basename "$MODEL" .conf)
+MAX_TB_COST=${MAX_TB_COST:-8}   # maks. koszt transferu w $/TB (liczba całkowita)
 
 wait_for() { 
 	for _ in $(seq "$1"); do 
@@ -59,8 +60,17 @@ ONSTART="cd /app && nohup ./llama-server \
 
 INST=""
 touch "$BL"
-OFFERS=$(vastai search offers "$QUERY" -o 'dph+' --raw | jq -r --rawfile bl "$BL" '($bl | split("\n")) as $b | [.[] | select((.machine_id | tostring) | IN($b[]) | not)] | .[:5][].id')
-for OFFER in $OFFERS; do
+OFFERS=()
+while IFS=$'\t' read -r id mid down up; do
+  grep -qx "$mid" "$BL" && continue
+  if (( down > MAX_TB_COST || up > MAX_TB_COST )); then
+    echo "odrzucona oferta $id: transfer do $down/$up \$/TB (w dół/w górę), limit $MAX_TB_COST" >&2
+    continue
+  fi
+  OFFERS+=("$id")
+  (( ${#OFFERS[@]} < 5 )) || break
+done < <(vastai search offers "$QUERY" -o 'dph+' --raw | jq -r '.[] | [.id, .machine_id, ((.inet_down_cost // 0) * 1000 | ceil), ((.inet_up_cost // 0) * 1000 | ceil)] | @tsv')
+for OFFER in "${OFFERS[@]}"; do
   INST=$(vastai create instance "$OFFER" --image "$IMAGE" --disk "$DISK" --label "vastllm-$NAME" \
          --ssh --direct --onstart-cmd "$ONSTART" --raw | jq -r '.new_contract // empty') || INST=""
   [ -n "$INST" ] && break
