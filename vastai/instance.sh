@@ -1,5 +1,28 @@
-# wybiera instancję (numer jako pierwszy argument albo z listy) i wczytuje jej konfigurację
-# używać przez: source "$ROOT/instance.sh" (bez argumentów, żeby shift działał na argumentach skryptu)
+# wspólny include: funkcje czekania oraz wybór instancji (numer jako pierwszy argument albo z listy)
+# używać przez: source "$DIR/instance.sh" (bez argumentów, żeby shift działał na argumentach skryptu)
+# NO_INSTANCE=1 przed source: tylko funkcje, bez wyboru instancji (np. w vast-up.sh)
+
+# wait_for <liczba_prób> <komenda...> - powtarza komendę co 10 s, aż się uda
+wait_for() {
+	for _ in $(seq "$1"); do
+		"${@:2}" && return 0
+		sleep 10
+	done
+	return 1
+}
+
+instance_running() {
+	[ "$(vastai show instance "$INST" --raw | jq -r .actual_status)" = running ]
+}
+
+model_ready() {
+	curl -sSf "http://127.0.0.1:$PORT/v1/models" && echo
+}
+
+if [ -n "${NO_INSTANCE:-}" ]; then
+	return
+fi
+
 if [[ "${1:-}" =~ ^[0-9]+$ ]]; then
   INST=$1; shift
 else

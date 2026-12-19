@@ -17,21 +17,8 @@ source "$MODEL"
 NAME=$(basename "$MODEL" .conf)
 MAX_TB_COST=${MAX_TB_COST:-8}   # maks. koszt transferu w $/TB (liczba całkowita)
 
-wait_for() { 
-	for _ in $(seq "$1"); do 
-		"${@:2}" && return 0; 
-		sleep 10; 
-	done; 
-	return 1; 
-}
-
-instance_running() {
-	[ "$(vastai show instance "$INST" --raw | jq -r .actual_status)" = running ]; 
-}
-
-model_ready() {
-	curl -sSf "http://127.0.0.1:$PORT/v1/models" && echo;
-}
+NO_INSTANCE=1
+source ./instance.sh
 
 ssh_tunel_up() {
 	ssh -f -N -M -S "$D/ssh.sock" -o ExitOnForwardFailure=yes \
