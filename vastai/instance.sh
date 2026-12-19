@@ -31,7 +31,7 @@ manage_ssh_tunnel() {
 	case "$action" in
 		up)
 			if [ -S "$SSH_SOCK" ]; then
-				ssh -S "$SSH_SOCK" -O check x && exit 0
+				ssh -S "$SSH_SOCK" -O check x && return 0
 				rm -f "$SSH_SOCK"
 			fi
 			ssh -f -N -M -S "$SSH_SOCK" -o ExitOnForwardFailure=yes \
