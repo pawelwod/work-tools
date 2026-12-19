@@ -20,13 +20,6 @@ MAX_TB_COST=${MAX_TB_COST:-8}   # maks. koszt transferu w $/TB (liczba całkowit
 NO_INSTANCE=1
 source ./instance.sh
 
-ssh_tunel_up() {
-	ssh -f -N -M -S "$D/ssh.sock" -o ExitOnForwardFailure=yes \
-		-o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
-		-o UserKnownHostsFile="$D/known_hosts" -o StrictHostKeyChecking=accept-new \
-		-L "0.0.0.0:$PORT:127.0.0.1:$PORT" -p "$SSH_PORT" "root@$SSH_HOST"
-}
-
 QUERY="num_gpus=1 \
  verified=True \
  rentable=True \
@@ -85,7 +78,7 @@ SSH_PORT=${HP##*:}
 echo "SSH_HOST=$SSH_HOST" >> "$D/conf" 
 echo "SSH_PORT=$SSH_PORT" >> "$D/conf"
 
-wait_for 30 ssh_tunel_up
+wait_for 30 QUIET=1 ./ssh_tunel.sh up
 wait_for 90 model_ready
 OK=1
 echo "gotowe: http://127.0.0.1:$PORT"
