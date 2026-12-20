@@ -52,38 +52,39 @@ manage_ssh_tunnel() {
 
 # Function to handle instance selection logic
 select_instance() {
-	if [ -n "${NO_INSTANCE:-}" ]; then
-		return
-	fi
-
-	if [[ "${1:-}" =~ ^[0-9]+$ ]]; then
-	  INST=$1; shift
+	if [[ -n "$INST" ]]; then
+		echo "Używam instancji INST=$INST"
+	elif [[ "${1:-}" =~ ^[0-9]+$ ]]; then
+		echo "Uzywam podanej instancji"
+		INST=$1; shift
 	else
-	  shopt -s nullglob
-	  LIST=("$ROOT"/instances/active/*/)
-	  LIST=("${LIST[@]%/}")
-	  LIST=("${LIST[@]##*/}")
-	  [ ${#LIST[@]} -gt 0 ] || { echo "brak instancji" >&2; exit 1; }
-	  if [ ${#LIST[@]} -eq 1 ]; then
-	    INST=${LIST[0]}
-	  else
-	    PS3="Instancja: "; select INST in "${LIST[@]}"; do [ -n "$INST" ] && break; done
-	    [ -n "$INST" ] || exit 1
-	  fi
+		shopt -s nullglob
+		LIST=("$ROOT"/instances/active/*/)
+		LIST=("${LIST[@]%/}")
+		LIST=("${LIST[@]##*/}")
+		[ ${#LIST[@]} -gt 0 ] || { echo "brak instancji" >&2; exit 1; }
+		if [ ${#LIST[@]} -eq 1 ]; then
+			INST=${LIST[0]}
+		else
+			PS3="Instancja: "; select INST in "${LIST[@]}"; do [ -n "$INST" ] && break; done
+			[ -n "$INST" ] || exit 1
+		fi
 	fi
+	
 	D="$ROOT/instances/active/$INST"
 	[ -d "$D" ] || { echo "brak instancji $INST w instances/active" >&2; exit 1; }
-	# Global SSH socket path - now properly set after D is defined
-	SSH_SOCK="$D/ssh.sock"
+	
 	source "$D/conf"
+	SSH_SOCK="$D/ssh.sock"
 	SSH_OPTS=(-o UserKnownHostsFile="$D/known_hosts" -o StrictHostKeyChecking=accept-new)
 	[ -n "${QUIET:-}" ] && return
 	echo "instancja $INST: root@$SSH_HOST:$SSH_PORT, tunel 127.0.0.1:$PORT, model ${HF_MODEL:-?}, conf: $D/conf" >&2
 }
 
-if [ -n "${NO_INSTANCE:-}" ]; then
-	return
+# Call the instance selection function. If INST is already set, it will use that;
+# otherwise, it will check for a numeric argument or prompt the user to select an instance.
+if [[ -n "$INST" ]]; then
+	select_instance
+else
+	select_instance "$@"
 fi
-
-# Call the instance selection function
-select_instance "$@"

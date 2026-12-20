@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+
+#
+# TODO:
+# Refactor vast-down.sh to use instance.sh for instance selection and SSH tunnel management.
+# Move LOG_ACTIVE logic to instance.sh to avoid duplication.
+#
+
 #cd "$(dirname "$0")"
 INST=${1:-}
 if [ -z "$INST" ]; then

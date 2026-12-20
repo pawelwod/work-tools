@@ -17,9 +17,6 @@ source "$MODEL"
 NAME=$(basename "$MODEL" .conf)
 MAX_TB_COST=${MAX_TB_COST:-8}   # maks. koszt transferu w $/TB (liczba całkowita)
 
-NO_INSTANCE=1
-source ./instance.sh
-
 QUERY="num_gpus=1 \
  verified=True \
  rentable=True \
@@ -67,6 +64,10 @@ export LOG_ACTIVE=1
 echo "instancja $INST, log: $D/log"
 trap '[ -n "${OK:-}" ] || { echo "błąd, niszczę $INST"; ./vast-down.sh "$INST"; }' EXIT
 cp "$MODEL" "$D/conf"
+
+# Now when $D is created and all stuff copied can source instance.sh to get the functions we need. 
+# It won't prompt for instance selection as INST is set.
+source ./instance.sh
 
 wait_for 60 instance_running
 
