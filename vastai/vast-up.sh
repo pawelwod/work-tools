@@ -17,7 +17,7 @@ source "$MODEL"
 NAME=$(basename "$MODEL" .conf)
 MAX_TB_COST=${MAX_TB_COST:-8}   # maks. koszt transferu w $/TB (liczba całkowita)
 
-QUERY="num_gpus=1 \
+QUERY="num_gpus=${NUM_GPUS:-1} \
  verified=True \
  rentable=True \
  reliability>0.98 \
@@ -80,6 +80,6 @@ echo "SSH_HOST=$SSH_HOST" >> "$D/conf"
 echo "SSH_PORT=$SSH_PORT" >> "$D/conf"
 
 wait_for 30 QUIET=1 ./ssh_tunel.sh up
-wait_for 90 model_ready
+wait_for "${READY_TRIES:-90}" model_ready
 OK=1
 echo "gotowe: http://127.0.0.1:$PORT"
