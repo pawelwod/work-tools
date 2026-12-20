@@ -18,17 +18,6 @@ source "$MODEL"
 NAME=$(basename "$MODEL" .conf)
 MAX_TB_COST=${MAX_TB_COST:-8}   # maks. koszt transferu w $/TB (liczba całkowita)
 
-QUERY="num_gpus=${NUM_GPUS:-1} \
- verified=True \
- rentable=True \
- reliability>0.98 \
- direct_port_count>=2 \
- inet_down>=300 cuda_vers>=12.0 \
- gpu_ram>=$MIN_VRAM \
- disk_space>=$DISK \
- dph<=$MAX_PRICE \
- gpu_name in [$GPU_NAMES]"
-
 ONSTART="cd /app && nohup ./llama-server \
  -hf $HF_MODEL \
  --host 127.0.0.1 --port $PORT \
@@ -38,16 +27,10 @@ ONSTART="cd /app && nohup ./llama-server \
 
 INST=""
 touch "$BL"
-OFFERS=()
-while IFS=$'\t' read -r id mid down up; do
-  grep -qx "$mid" "$BL" && continue
-  if (( down > MAX_TB_COST || up > MAX_TB_COST )); then
-    echo "odrzucona oferta $id: transfer do $down/$up \$/TB (w dół/w górę), limit $MAX_TB_COST" >&2
-    continue
-  fi
-  OFFERS+=("$id")
-  (( ${#OFFERS[@]} < 5 )) || break
-done < <(vastai search offers "$QUERY" -o 'dph+' --raw | jq -r '.[] | [.id, .machine_id, ((.inet_down_cost // 0) * 1000 | ceil), ((.inet_up_cost // 0) * 1000 | ceil)] | @tsv')
+mapfile -t OFFERS < <(./vast-search-offers.py \
+  --model-file "$MODEL" \
+  --max-tb-price "$MAX_TB_COST" \
+  --blacklist "$BL")
 for OFFER in "${OFFERS[@]}"; do
   INST=$(vastai create instance "$OFFER" --image "$IMAGE" --disk "$DISK" --label "vastllm-$NAME" \
          --ssh --direct --onstart-cmd "$ONSTART" --raw | jq -r '.new_contract // empty') || INST=""
