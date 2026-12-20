@@ -72,6 +72,18 @@ ssh_cmd() {
 	ssh "${SSH_OPTS[@]}" -p "$SSH_PORT" "root@$SSH_HOST" "$@"
 }
 
+# Push a file to the selected instance
+# push_file <source> [destination] - transfers a file to the selected instance
+push_file() {
+	scp "${SSH_OPTS[@]}" -P "$SSH_PORT" -r "$1" "root@$SSH_HOST:${2:-/root/}"
+}
+
+# Pull a file from the selected instance
+# pull_file <source> [destination] - retrieves a remote file or directory locally
+pull_file() {
+	scp "${SSH_OPTS[@]}" -P "$SSH_PORT" -r "root@$SSH_HOST:$1" "${2:-./}"
+}
+
 # manage_ssh_tunnel <action> - creates or destroys SSH tunnel
 manage_ssh_tunnel() {
 	local action="$1"
