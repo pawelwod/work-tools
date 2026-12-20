@@ -12,6 +12,7 @@ MODEL=$(realpath "$MODEL")
 BL=$(realpath -m "${VAST_BLACKLIST:-vast-blacklist.txt}")
 
 cd "$(dirname "$0")"
+ROOT=$PWD
 
 source "$MODEL"
 NAME=$(basename "$MODEL" .conf)
@@ -79,7 +80,7 @@ SSH_PORT=${HP##*:}
 echo "SSH_HOST=$SSH_HOST" >> "$D/conf" 
 echo "SSH_PORT=$SSH_PORT" >> "$D/conf"
 
-wait_for 30 QUIET=1 ./ssh_tunel.sh up
+wait_for 30 manage_ssh_tunnel up
 wait_for "${READY_TRIES:-90}" model_ready
 OK=1
 echo "gotowe: http://127.0.0.1:$PORT"
