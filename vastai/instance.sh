@@ -51,7 +51,11 @@ parse_args() {
 
 # wait_for <liczba_prób> <komenda...> - powtarza komendę co 10 s, aż się uda
 wait_for() {
-	for _ in $(seq "$1"); do
+	echo "Oczekiwanie na: ${@:2}" >&2
+	echo "Limit $1 x 10 sekund ( $(( $1 * 10 )) )" >&2
+	
+	for attempt in $(seq "$1"); do
+		echo "Próba $attempt z $1" >&2
 		"${@:2}" && return 0
 		sleep 10
 	done
