@@ -63,12 +63,12 @@ exec > >(tee -a "$D/log") 2>&1
 export LOG_ACTIVE=1
 
 echo "instancja $INST, log: $D/log"
-trap '[ -n "${OK:-}" ] || { echo "błąd, niszczę $INST"; ./vast-down.sh "$INST"; }' EXIT
+trap '[ -n "${OK:-}" ] || { echo "błąd, niszczę $INST"; ROOT="$ROOT" ./vast-down.sh "$INST"; }' EXIT
 cp "$MODEL" "$D/conf"
 
 # Now when $D is created and all stuff copied can source instance.sh to get the functions we need. 
 # It won't prompt for instance selection as INST is set.
-source ./instance.sh
+QUIET=1 source ./instance.sh
 
 wait_for 60 instance_running
 
