@@ -27,10 +27,14 @@ ONSTART="cd /app && nohup ./llama-server \
 
 INST=""
 touch "$BL"
-mapfile -t OFFERS < <(./vast-search-offers.py \
+
+OFFERS_TMP=$(./vast-search-offers.py \
   --model-file "$MODEL" \
   --max-tb-price "$MAX_TB_COST" \
   --blacklist "$BL")
+
+mapfile -t OFFERS <<<"$OFFERS_TMP"
+
 for OFFER in "${OFFERS[@]}"; do
   INST=$(vastai create instance "$OFFER" --image "$IMAGE" --disk "$DISK" --label "vastllm-$NAME" \
          --ssh --direct --onstart-cmd "$ONSTART" --raw | jq -r '.new_contract // empty') || INST=""
