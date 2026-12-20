@@ -2,6 +2,53 @@
 # używać przez: source "$DIR/instance.sh" (bez argumentów, żeby shift działał na argumentach skryptu)
 # NO_INSTANCE=1 przed source: tylko funkcje, bez wyboru instancji (np. w vast-up.sh)
 
+show_help() {
+	echo "Użycie: $0 [-i|--instance <instancja>] --help -- [komenda...]"
+	echo "  -i, --instance <instancja>  wybierz instancję (domyślnie z listy lub z \$INST)"
+	echo "  -h, --help                   wyświetl tę pomoc"
+	echo ""
+}
+
+# Parse arguments using getopt
+# out: 
+#   CMD_ARGS - array of command arguments after options
+#   INST - instance name if provided via -i or --instance
+parse_args() {
+	SHORT='i:h'
+	LONG='instance:,help'
+	PARSSED=$(getopt --options=$SHORT --longoptions=$LONG --name "$0" -- "$@")
+
+	if [ $? -ne 0 ]; then
+		echo "Błąd: Niepoprawne argumenty" >&2
+		exit 1
+	fi
+
+	eval set -- "$PARSSED"
+
+	while true; do
+		case "$1" in
+			-i|--instance)
+				INST="$2"
+				shift 2
+				;;
+			-h|--help)
+				show_help
+				exit 0
+				;;
+			--)
+				shift
+				break
+				;;
+			*)
+				echo "Błąd: Nieznany argument $1" >&2
+				exit 1
+				;;
+		esac
+	done
+	
+	CMD_ARGS=("$@")
+}
+
 # wait_for <liczba_prób> <komenda...> - powtarza komendę co 10 s, aż się uda
 wait_for() {
 	for _ in $(seq "$1"); do
@@ -17,6 +64,12 @@ instance_running() {
 
 model_ready() {
 	curl -sSf "http://127.0.0.1:$PORT/v1/models" && echo
+}
+
+# SSH wrapper to be used in scripts to run commands on the selected instance
+# ssh_cmd [command...] - runs a command over SSH on the selected instance
+ssh_cmd() {
+	ssh "${SSH_OPTS[@]}" -p "$SSH_PORT" "root@$SSH_HOST" "$@"
 }
 
 # manage_ssh_tunnel <action> - creates or destroys SSH tunnel
@@ -54,9 +107,6 @@ manage_ssh_tunnel() {
 select_instance() {
 	if [[ -n "$INST" ]]; then
 		echo "Używam instancji INST=$INST"
-	elif [[ "${1:-}" =~ ^[0-9]+$ ]]; then
-		echo "Uzywam podanej instancji"
-		INST=$1; shift
 	else
 		shopt -s nullglob
 		LIST=("$ROOT"/instances/active/*/)
@@ -81,10 +131,7 @@ select_instance() {
 	echo "instancja $INST: root@$SSH_HOST:$SSH_PORT, tunel 127.0.0.1:$PORT, model ${HF_MODEL:-?}, conf: $D/conf" >&2
 }
 
+parse_args "$@"
 # Call the instance selection function. If INST is already set, it will use that;
 # otherwise, it will check for a numeric argument or prompt the user to select an instance.
-if [[ -n "$INST" ]]; then
-	select_instance
-else
-	select_instance "$@"
-fi
+select_instance
