@@ -95,6 +95,24 @@ def query_from_model_file(path: Path) -> str:
     )
 
 
+def nvlink_required(settings: dict[str, str]) -> bool:
+    """Return True when the model file requests NVLink (NV_LINK=true)."""
+    return settings.get("NV_LINK", "false").strip().lower() == "true"
+
+
+def has_nvlink(offer: dict) -> bool:
+    """Return True when the offer reports a non-zero NVLink bandwidth."""
+    for field_name in ("bw_nvlink", "gpu_nvlink", "nvlink_bw", "nvlink"):
+        value = offer.get(field_name)
+        if value is None:
+            continue
+        try:
+            return float(value) > 0
+        except (TypeError, ValueError):
+            continue
+    return False
+
+
 def load_blacklist(path: Path) -> set[str]:
     if not path.exists():
         return set()
@@ -185,11 +203,19 @@ def print_verbose_offer(offer: dict, download_cost: int, upload_cost: int) -> No
 def main() -> int:
     args = parse_args()
 
+    model_settings: dict[str, str] = {}
     try:
-        query = args.query or query_from_model_file(args.model_file)
+        if args.model_file:
+            model_settings = load_model_settings(args.model_file)
+            query = query_from_model_file(args.model_file)
+        else:
+            query = args.query
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+
+    num_gpus = int(model_settings.get("NUM_GPUS", "1"))
+    require_nvlink = num_gpus > 1 and nvlink_required(model_settings)
 
     try:
         from vastai import VastAI
@@ -227,6 +253,14 @@ def main() -> int:
             print(
                 f"rejected offer {offer_id}: transfer down {download_cost} / "
                 f"up {upload_cost} $/TB, limit {args.max_tb_price:g}",
+                file=sys.stderr,
+            )
+            continue
+
+        if require_nvlink and not has_nvlink(offer):
+            print(
+                f"rejected offer {offer_id}: NVLink required (NV_LINK=true) "
+                "but the machine has no NVLink",
                 file=sys.stderr,
             )
             continue

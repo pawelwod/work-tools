@@ -1,0 +1,60 @@
+# Here is description of the model and its parameters. You can edit this file to change the model or its settings.
+# Those values are not defaults, you need to set them all if not stated otherwise.
+
+#
+# Container settings
+#
+
+# Model image to use. This is the Docker image that contains the model server.
+IMAGE="ghcr.io/ggml-org/llama.cpp:server-cuda"
+
+
+#
+# vLLAMA & llama.cpp settings
+#
+
+# Model to use. This is the Hugging Face model identifier. You can find models on https://huggingface.co/models.
+HF_MODEL="unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"
+
+# llama-server arguments. These are the command-line arguments that will be passed to the llama-server when it starts.
+LLAMA_ARGS="-ngl 99 -ctk q8_0 -ctv q8_0 -c 131072"
+
+#
+# These are the settings for the GPU that will be used to hire the instance (filter search).
+#
+
+# Comma-separated list of GPU names to use.
+GPU_NAMES="V100"
+
+# Number of GPUs instance must have.
+# default: 1
+NUM_GPUS=1
+
+# Minimum VRAM in GB that each GPU must have.
+# Total min VRAM = NUM_GPUS * MIN_VRAM
+MIN_VRAM=31
+
+# Max Instance price in USD/h
+MAX_PRICE=0.5
+
+# Minimum disk space in GB that the instance must have.
+DISK=70
+
+# Require NVLink between GPUs. Only meaningful when NUM_GPUS > 1.
+# Offers without NVLink are rejected when set to true.
+# default: false
+NV_LINK=false
+
+#
+# Other settings
+#
+
+# Local port used to forward the model to.
+PORT=8080
+
+# Maximum time after ssh tunnel is down to instance auto destroy.
+WATCHDOG_MIN=10
+
+# Maximum number of tries to wait for the model to be ready.
+# Take into account weight download time and model loading time.
+READY_TRIES=240
