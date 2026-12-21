@@ -1,7 +1,3 @@
-# wspólny include: funkcje czekania oraz wybór instancji (numer jako pierwszy argument albo z listy)
-# używać przez: source "$DIR/instance.sh" (bez argumentów, żeby shift działał na argumentach skryptu)
-# NO_INSTANCE=1 przed source: tylko funkcje, bez wyboru instancji (np. w vast-up.sh)
-
 show_help() {
 	echo "Użycie: $0 [-i|--instance <instancja>] --help -- [komenda...]"
 	echo "  -i, --instance <instancja>  wybierz instancję (domyślnie z listy lub z \$INST)"
@@ -62,10 +58,12 @@ wait_for() {
 	return 1
 }
 
+# Check if the instance is running by querying its status via vastai CLI
 instance_running() {
 	[ "$(vastai show instance "$INST" --raw | jq -r .actual_status)" = running ]
 }
 
+# Check if the model server is ready by querying its health endpoint
 model_ready() {
 	curl -sSf "http://127.0.0.1:$PORT/v1/models" && echo
 }

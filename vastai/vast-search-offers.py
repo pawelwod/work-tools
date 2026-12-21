@@ -217,11 +217,15 @@ def main() -> int:
             print_verbose_offer(offer, download_cost, upload_cost)
 
         if str(machine_id) in blacklist:
+            print(
+                f"rejected offer {offer_id}: machine {machine_id} is blacklisted",
+                file=sys.stderr,
+            )
             continue
 
         if download_cost > args.max_tb_price or upload_cost > args.max_tb_price:
             print(
-                f"odrzucona oferta {offer_id}: transfer dl {download_cost} / "
+                f"rejected offer {offer_id}: transfer down {download_cost} / "
                 f"up {upload_cost} $/TB, limit {args.max_tb_price:g}",
                 file=sys.stderr,
             )

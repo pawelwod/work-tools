@@ -32,6 +32,10 @@ OFFERS_TMP=$(./vast-search-offers.py \
   --model-file "$MODEL" \
   --max-tb-price "$MAX_TB_COST" \
   --blacklist "$BL")
+if [[ -z "$OFFERS_TMP" ]]; then
+  echo "nie znaleziono żadnej oferty spełniającej wymagania" >&2
+  exit 1
+fi
 
 mapfile -t OFFERS <<<"$OFFERS_TMP"
 
