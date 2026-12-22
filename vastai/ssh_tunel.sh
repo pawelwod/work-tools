@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# użycie: ./ssh_tunel.sh up|down [id]
+# użycie: ./ssh_tunel.sh [-i|--instance <id>] up|down
 ROOT=${ROOT:-$(dirname "$(realpath "${BASH_SOURCE[0]}")")}
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/instance.sh"
 
-# Call the tunnel management function with all arguments
-manage_ssh_tunnel "$@"
+manage_ssh_tunnel "${CMD_ARGS[@]}"

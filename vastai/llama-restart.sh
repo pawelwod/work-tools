@@ -10,8 +10,8 @@ export QUIET=1
 ARGS=${*:-$LLAMA_ARGS}
 
 echo "restart llama-server: $ARGS"
-"$DIR/ssh.sh" "$INST" "pkill -f '[l]lama-server'; sleep 3"
-"$DIR/ssh.sh" "$INST" "cd /app; nohup ./llama-server -hf $HF_MODEL --host 127.0.0.1 --port $PORT $ARGS > /tmp/llama.log 2>&1 < /dev/null &"
+ssh_cmd "pkill -f '[l]lama-server'; sleep 3"
+ssh_cmd "cd /app; nohup ./llama-server -hf $HF_MODEL --host 127.0.0.1 --port $PORT $ARGS > /tmp/llama.log 2>&1 < /dev/null &"
 
 echo "czekam na model..."
 if ! wait_for 90 model_ready; then

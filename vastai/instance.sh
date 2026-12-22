@@ -146,6 +146,7 @@ select_instance() {
 }
 
 parse_args "$@"
+
 # Call the instance selection function. If INST is already set, it will use that;
 # otherwise, it will check for a numeric argument or prompt the user to select an instance.
 select_instance

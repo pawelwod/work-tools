@@ -5,22 +5,21 @@ BL=$(realpath -m "${VAST_BLACKLIST:-vast-blacklist.txt}")
 touch "$BL"
 
 mapfile -t rows < <(vastai show instances --raw | jq -r '
-  .[] | [.id, .machine_id, (.gpu_name // "?"), (.actual_status // "?"),
-         (((.dph_total // 0) * 100 | round) / 100)] | @tsv')
+  .[] | [.id, .machine_id, (.gpu_name // "?")] | @tsv')
 
 if [ ${#rows[@]} -eq 0 ]; then
   echo "Brak wydzierżawionych instancji."
   exit 0
 fi
 
-echo "Instancje (id | machine_id | GPU | status | \$/h):"
+echo "Instancje (id | machine_id | GPU):"
 PS3="Wybierz numer (q = wyjście): "
 select row in "${rows[@]}"; do
   if [ -z "${row:-}" ]; then
     [ "$REPLY" = "q" ] && exit 0
     continue
   fi
-  IFS=$'\t' read -r id mid gpu status dph <<<"$row"
+  IFS=$'\t' read -r id mid gpu <<<"$row"
 
   if grep -qx "$mid" "$BL"; then
     echo "Host $mid już jest na czarnej liście."
