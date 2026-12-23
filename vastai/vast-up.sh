@@ -67,11 +67,11 @@ exec > >(tee -a "$D/log") 2>&1
 
 echo "instancja $INST, log: $D/log"
 trap '[ -n "${OK:-}" ] || { echo "błąd, niszczę $INST"; ROOT="$ROOT" ./vast-down.sh "$INST"; }' EXIT
-cp "$MODEL" "$D/conf"
 
-# Now when $D is created and all stuff copied can source instance.sh to get the functions we need. 
-# It won't prompt for instance selection as INST is set.
-QUIET=1 source ./instance.sh
+# Get the functions wee need. Will call select_instance later as info about SSH might not be ready yet. 
+NO_SELECT=true 
+source ./instance.sh
+unset NO_SELECT
 
 wait_for 60 instance_running
 
@@ -80,8 +80,12 @@ HP=${URL#ssh://*@}
 SSH_HOST=${HP%:*}
 SSH_PORT=${HP##*:}
 
+cp "$MODEL" "$D/conf"
 echo "SSH_HOST=$SSH_HOST" >> "$D/conf" 
 echo "SSH_PORT=$SSH_PORT" >> "$D/conf"
+
+# Config is ready, can select now.
+select_instance
 
 wait_for 30 manage_ssh_tunnel up
 wait_for "${READY_TRIES:-90}" model_ready

@@ -5,7 +5,6 @@
 DIR=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
 ROOT=${ROOT:-$DIR}
 source "$DIR/instance.sh"
-export QUIET=1
 
 ARGS=${*:-$LLAMA_ARGS}
 

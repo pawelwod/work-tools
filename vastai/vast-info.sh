@@ -2,7 +2,6 @@
 # użycie: ./info.sh [id]  — parametry instancji do podpięcia w WebUI
 
 ROOT=${ROOT:-$(dirname "$(realpath "${BASH_SOURCE[0]}")")}
-QUIET=1
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/instance.sh"
 
 if curl -sf --max-time 3 "http://127.0.0.1:$PORT/v1/models" >/dev/null; then

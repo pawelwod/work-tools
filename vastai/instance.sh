@@ -2,7 +2,7 @@
 # Include this script in other scripts to provide common functions for managing Vast.ai instances.
 # Environment variables used by this script:
 #   INST - instance name ID
-#   ROOT - root of configuration directory. Must be set before sourcing this script.
+#   ROOT - root of configuration directory where "instances" directory is created. Must be set before sourcing this script.
 #	D - path to the instance directory.
 #
 
@@ -124,7 +124,12 @@ manage_ssh_tunnel() {
 	esac
 }
 
+#
 # Function to handle instance selection logic
+# Prerequisite:
+#   ROOT and INST is set
+#	$ROOT/instances/active/$INST/conf is created
+#
 select_instance() {
 	if [[ -n "$INST" ]]; then
 		echo "Używam instancji INST=$INST"
@@ -145,29 +150,29 @@ select_instance() {
 	D="$ROOT/instances/active/$INST"
 	[ -d "$D" ] || { echo "brak instancji $INST w instances/active" >&2; exit 1; }
 
+	source "$D/conf"
+
 	if (( $(echo -n "$D/ssh.sock" | wc -c) > 104 )); then
 		echo "Błąd: Ścieżka do socketa jest za długa." >&2
-		return 1
+		exit 1
 	fi
-
-	source "$D/conf"
 	
-	cat > "$D/ssh_config" <<-EOF
-		Host vast
-		    HostName "$SSH_HOST"
-		    Port "$SSH_PORT"
-		    User root
-		    UserKnownHostsFile "$D/known_hosts"
-		    StrictHostKeyChecking accept-new
-		    ControlPath "$D/ssh.sock"
-		    ServerAliveInterval 15
-		    ServerAliveCountMax 3
-		EOF
-	);
+	if [[ ! -f "$D/ssh_config" ]]; then
+		cat > "$D/ssh_config" <<-EOF
+			Host vast
+			    HostName $SSH_HOST
+			    Port $SSH_PORT
+			    User root
+			    UserKnownHostsFile $D/known_hosts
+			    StrictHostKeyChecking accept-new
+			    ControlPath $D/ssh.sock
+			    ServerAliveInterval 15
+			    ServerAliveCountMax 3
+			EOF
+		
+		chmod a=r,ug+w "$D/ssh_config"
+	fi
 	
-	chmod a=r "$D/ssh_config"
-
-	[ -n "${QUIET:-}" ] && return
 	echo "instancja $INST: root@$SSH_HOST:$SSH_PORT, tunel 127.0.0.1:$PORT, model ${HF_MODEL:-?}, conf: $D/conf" >&2
 }
 
@@ -175,4 +180,7 @@ parse_args "$@"
 
 # Call the instance selection function. If INST is already set, it will use that;
 # otherwise, it will check for a numeric argument or prompt the user to select an instance.
-select_instance
+
+if ! ${NO_SELECT:-false}; then
+	select_instance
+fi
