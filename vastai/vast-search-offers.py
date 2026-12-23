@@ -11,7 +11,8 @@ requested with ``--verbose``, is written to standard error.
 
 Requires the official ``vastai`` Python package and a configured Vast.ai API key.
 Provide either ``--query`` or ``--model-file``, plus ``--max-tb-price`` and
-``--blacklist``.
+``--blacklist``. Optionally, ``--liked-hosts`` prioritizes offers from listed
+machine IDs without excluding other hosts.
 """
 
 import argparse
@@ -43,6 +44,12 @@ def parse_args() -> argparse.Namespace:
         "--blacklist",
         type=Path,
         help="File containing blacklisted machine IDs",
+        default=None,
+    )
+    parser.add_argument(
+        "--liked-hosts",
+        type=Path,
+        help="File containing machine IDs to prioritize",
         default=None,
     )
     parser.add_argument(
@@ -117,6 +124,16 @@ def load_blacklist(path: Path) -> set[str]:
     if not path.exists():
         return set()
     return set(path.read_text(encoding="utf-8").splitlines())
+
+
+def load_liked_hosts(path: Path) -> set[str]:
+    if not path.exists():
+        return set()
+    return {
+        machine_id.strip()
+        for machine_id in path.read_text(encoding="utf-8").splitlines()
+        if machine_id.strip()
+    }
 
 
 def transfer_cost_per_tb(offer: dict, field: str) -> int:
@@ -231,6 +248,11 @@ def main() -> int:
         print(f"Query sent to API (order=dph+): {query}", file=sys.stderr)
     offers = client.search_offers(query=query, order="dph+")
     blacklist = load_blacklist(args.blacklist) if args.blacklist else set()
+    liked_hosts = load_liked_hosts(args.liked_hosts) if args.liked_hosts else set()
+    offers = sorted(
+        offers,
+        key=lambda offer: str(offer.get("machine_id")) not in liked_hosts,
+    )
     accepted = 0
 
     for offer in offers:

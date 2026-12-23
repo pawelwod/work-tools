@@ -2,11 +2,24 @@
 
 #
 # vast-up.sh - uruchamia instancję VAST AI z modelem i ustawia tunel SSH do portu serwera modelu.
-# $1 - plik modelu
+# $1 - plik modelu; opcjonalnie --no-liked
 #
 
 set -euo pipefail
-MODEL=${1:?użycie: $0 <plik konfiguracyjny>}
+MODEL=${1:?użycie: $0 <plik konfiguracyjny> [--no-liked]}
+shift
+
+LIKED=$(realpath -m "${VAST_LIKE_LIST:-like-list.txt}")
+touch "$LIKED"
+LIKED=(--liked-hosts "$LIKED")
+
+while (($#)); do
+  case "$1" in
+    --no-liked) LIKED="" ;;
+    *) echo "nieznany argument: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
 MODEL=$(realpath "$MODEL")
 
 BL=$(realpath -m "${VAST_BLACKLIST:-vast-blacklist.txt}")
@@ -31,7 +44,8 @@ touch "$BL"
 OFFERS_TMP=$(./vast-search-offers.py \
   --model-file "$MODEL" \
   --max-tb-price "$MAX_TB_COST" \
-  --blacklist "$BL")
+  --blacklist "$BL" \
+  "${LIKED[@]}")
 if [[ -z "$OFFERS_TMP" ]]; then
   echo "nie znaleziono żadnej oferty spełniającej wymagania" >&2
   exit 1
