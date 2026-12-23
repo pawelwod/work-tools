@@ -87,6 +87,7 @@ def query_from_model_file(path: Path) -> str:
     disk = settings["DISK"]
     max_price = settings["MAX_PRICE"]
     gpu_names = settings["GPU_NAMES"]
+    require_nvlink = int(num_gpus) > 1 and nvlink_required(settings)
 
     return (
         f"num_gpus={num_gpus} "
@@ -99,25 +100,13 @@ def query_from_model_file(path: Path) -> str:
         f"disk_space>={disk} "
         f"dph<={max_price} "
         f"gpu_name in [{gpu_names}]"
+        + (" bw_nvlink>0" if require_nvlink else "")
     )
 
 
 def nvlink_required(settings: dict[str, str]) -> bool:
     """Return True when the model file requests NVLink (NV_LINK=true)."""
     return settings.get("NV_LINK", "false").strip().lower() == "true"
-
-
-def has_nvlink(offer: dict) -> bool:
-    """Return True when the offer reports a non-zero NVLink bandwidth."""
-    for field_name in ("bw_nvlink", "gpu_nvlink", "nvlink_bw", "nvlink"):
-        value = offer.get(field_name)
-        if value is None:
-            continue
-        try:
-            return float(value) > 0
-        except (TypeError, ValueError):
-            continue
-    return False
 
 
 def load_blacklist(path: Path) -> set[str]:
@@ -231,9 +220,6 @@ def main() -> int:
         print(f"error: {error}", file=sys.stderr)
         return 2
 
-    num_gpus = int(model_settings.get("NUM_GPUS", "1"))
-    require_nvlink = num_gpus > 1 and nvlink_required(model_settings)
-
     try:
         from vastai import VastAI
     except ImportError:
@@ -275,14 +261,6 @@ def main() -> int:
             print(
                 f"rejected offer {offer_id}: transfer down {download_cost} / "
                 f"up {upload_cost} $/TB, limit {args.max_tb_price:g}",
-                file=sys.stderr,
-            )
-            continue
-
-        if require_nvlink and not has_nvlink(offer):
-            print(
-                f"rejected offer {offer_id}: NVLink required (NV_LINK=true) "
-                "but the machine has no NVLink",
                 file=sys.stderr,
             )
             continue
