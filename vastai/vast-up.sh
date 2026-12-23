@@ -11,7 +11,6 @@ shift
 
 LIKED=$(realpath -m "${VAST_LIKE_LIST:-like-list.txt}")
 touch "$LIKED"
-LIKED=(--liked-hosts "$LIKED")
 
 while (($#)); do
   case "$1" in
@@ -45,7 +44,7 @@ OFFERS_TMP=$(./vast-search-offers.py \
   --model-file "$MODEL" \
   --max-tb-price "$MAX_TB_COST" \
   --blacklist "$BL" \
-  ${LIKED[@]:-})
+  ${LIKED:+--liked-hosts "$LIKED"})
 if [[ -z "$OFFERS_TMP" ]]; then
   echo "nie znaleziono żadnej oferty spełniającej wymagania" >&2
   exit 1
