@@ -3,7 +3,6 @@
 #
 # TODO:
 # Refactor vast-down.sh to use instance.sh for instance selection and SSH tunnel management.
-# Move LOG_ACTIVE logic to instance.sh to avoid duplication.
 #
 
 ROOT=${ROOT:-$(dirname "$(realpath "${BASH_SOURCE[0]}")")}

@@ -15,7 +15,7 @@ LIKED=(--liked-hosts "$LIKED")
 
 while (($#)); do
   case "$1" in
-    --no-liked) LIKED="" ;;
+    --no-liked) unset LIKED ;;
     *) echo "nieznany argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -45,7 +45,7 @@ OFFERS_TMP=$(./vast-search-offers.py \
   --model-file "$MODEL" \
   --max-tb-price "$MAX_TB_COST" \
   --blacklist "$BL" \
-  "${LIKED[@]}")
+  ${LIKED[@]:-})
 if [[ -z "$OFFERS_TMP" ]]; then
   echo "nie znaleziono żadnej oferty spełniającej wymagania" >&2
   exit 1
@@ -64,8 +64,6 @@ D="instances/active/$INST"
 mkdir -p instances/active
 mkdir "$D"
 exec > >(tee -a "$D/log") 2>&1
-# Export for vast-down.sh to know it's already logging.'
-export LOG_ACTIVE=1
 
 echo "instancja $INST, log: $D/log"
 trap '[ -n "${OK:-}" ] || { echo "błąd, niszczę $INST"; ROOT="$ROOT" ./vast-down.sh "$INST"; }' EXIT
