@@ -49,21 +49,21 @@ Known bugs and issues, ordered roughly by severity.
   `./vast-down.sh "$INST"` (no `-i`), so with multiple active instances it
   can prompt for / destroy the **wrong** instance. Fix: pass `-i "$INST"`
   (or export `INST` before sourcing `instance.sh`).
-- [ ] `instance-pull.sh` / `instance-push.sh` reject valid single-argument
+- [x] `instance-pull.sh` / `instance-push.sh` reject valid single-argument
   usage: the check `[[ "${#CMD_ARGS[@]}" -lt 2 ]]` requires 2 args, but the
   destination is optional (`pull_file`/`push_file` have defaults). Should be
-  `-lt 1`.
+  `-lt 1`. **done**
 - [ ] `vast-blacklist.sh` can blacklist the literal string `"null"`: unlike
   `vast-like.sh`, its jq has no `select(.machine_id != null)` guard. It also
   uses `grep -qx` (regex) while `vast-like.sh` uses `grep -Fqx` (fixed) —
   inconsistent.
-- [ ] `vast-search-offers.py` — `load_blacklist` doesn't strip whitespace
+- [x] `vast-search-offers.py` — `load_blacklist` doesn't strip whitespace
   (unlike `load_liked_hosts`), so a blacklist file with trailing spaces or
   CRLF line endings will never match `str(machine_id)`, silently disabling
-  the blacklist.
+  the blacklist. **load_machine_ids function**
 
 ### Medium severity
-
+- [ ] models: add '--no-mmproj' flag
 - [ ] `vast-search-offers.py` — `transfer_cost_per_tb` does
   `float(offer.get(field) or 0)`, so an offer with no
   `inet_down_cost`/`inet_up_cost` gets cost `0` and **passes** the
@@ -95,16 +95,16 @@ Known bugs and issues, ordered roughly by severity.
 
 ### Low severity / security
 
-- [ ] Model server exposed to the network: `manage_ssh_tunnel up` binds
+- [x] Model server exposed to the network: `manage_ssh_tunnel up` binds
   `-L "0.0.0.0:$PORT:..."` and the server runs **without an API key**. Anyone
   reachable on the network can use the rented GPU. Consider binding
-  `127.0.0.1:$PORT` instead.
+  `127.0.0.1:$PORT` instead. - **by desing**
 - [ ] API key visible in process env: `watchdog.sh` passes
   `$CONTAINER_API_KEY` via `-H "Authorization: Bearer ..."`; it is readable
-  from `/proc/<pid>/environ`.
-- [ ] Dead code: `vast-up.sh` used to export `LOG_ACTIVE=1` "for
+  from `/proc/<pid>/environ`. - **Fix by dynamic API key creation and invocation. Explore creation options.** 
+- [X] Dead code: `vast-up.sh` used to export `LOG_ACTIVE=1` "for
   vast-down.sh", but nothing ever reads it.
 - [ ] `vast-search-offers.py` — `print(offer_id)` can print `None` if an
   offer lacks an id; `int(model_settings.get("NUM_GPUS", "1"))` raises an
   uncaught `ValueError` on a non-numeric value.
-- [ ] Cosmetic: filename typo `ssh_tunel.sh` (vs "tunnel").
+- [x] Cosmetic: filename typo `ssh_tunel.sh` (vs "tunnel").

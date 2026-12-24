@@ -109,20 +109,25 @@ def nvlink_required(settings: dict[str, str]) -> bool:
     return settings.get("NV_LINK", "false").strip().lower() == "true"
 
 
-def load_blacklist(path: Path) -> set[str]:
+def load_machine_ids(path: Path) -> set[str]:
+    """Read a set of numeric machine IDs from a line-oriented file."""
     if not path.exists():
         return set()
-    return set(path.read_text(encoding="utf-8").splitlines())
 
+    machine_ids = set()
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), start=1
+    ):
+        machine_id = line.strip()
+        if not machine_id:
+            continue
+        if not machine_id.isascii() or not machine_id.isdecimal():
+            raise ValueError(
+                f"{path}:{line_number}: expected a numeric machine ID, got {line!r}"
+            )
+        machine_ids.add(machine_id)
 
-def load_liked_hosts(path: Path) -> set[str]:
-    if not path.exists():
-        return set()
-    return {
-        machine_id.strip()
-        for machine_id in path.read_text(encoding="utf-8").splitlines()
-        if machine_id.strip()
-    }
+    return machine_ids
 
 
 def transfer_cost_per_tb(offer: dict, field: str) -> int:
@@ -233,8 +238,13 @@ def main() -> int:
     if args.verbose:
         print(f"Query sent to API (order=dph+): {query}", file=sys.stderr)
     offers = client.search_offers(query=query, order="dph+")
-    blacklist = load_blacklist(args.blacklist) if args.blacklist else set()
-    liked_hosts = load_liked_hosts(args.liked_hosts) if args.liked_hosts else set()
+    try:
+        blacklist = load_machine_ids(args.blacklist) if args.blacklist else set()
+        liked_hosts = load_machine_ids(args.liked_hosts) if args.liked_hosts else set()
+    except (OSError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
     offers = sorted(
         offers,
         key=lambda offer: str(offer.get("machine_id")) not in liked_hosts,
