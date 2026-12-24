@@ -16,10 +16,11 @@ machine IDs without excluding other hosts.
 """
 
 import argparse
-import math
 import shlex
 import sys
 from pathlib import Path
+
+from vast_info import format_offer_info, transfer_cost_per_tb
 
 
 MAX_OFFERS = 5
@@ -130,87 +131,6 @@ def load_machine_ids(path: Path) -> set[str]:
     return machine_ids
 
 
-def transfer_cost_per_tb(offer: dict, field: str) -> int:
-    cost_per_gb = float(offer.get(field) or 0)
-    return math.ceil(cost_per_gb * 1000)
-
-
-def offer_value(offer: dict, *field_names: str) -> str:
-    for field_name in field_names:
-        value = offer.get(field_name)
-        if value is not None:
-            return str(value)
-    return "n/a"
-
-
-def format_number(value: str, decimals: int = 2) -> str:
-    if value == "n/a":
-        return value
-    try:
-        number = float(value)
-    except ValueError:
-        return value
-
-    formatted = f"{number:,.{decimals}f}"
-    if "." in formatted:
-        formatted = formatted.rstrip("0").rstrip(".")
-    return formatted
-
-
-def format_price(value: str) -> str:
-    if value == "n/a":
-        return value
-
-    formatted = format_number(value, decimals=4)
-    if "." not in formatted:
-        formatted += ".00"
-    else:
-        decimal_places = len(formatted.partition(".")[2])
-        formatted += "0" * max(0, 2 - decimal_places)
-    return f"${formatted}"
-
-
-def print_verbose_offer(offer: dict, download_cost: int, upload_cost: int) -> None:
-    cpu_ram = format_number(offer_value(offer, "cpu_ram", "ram"), decimals=0)
-    gpu_ram = format_number(offer_value(offer, "gpu_ram"), decimals=0)
-    gpu_total_ram = format_number(offer_value(offer, "gpu_total_ram"), decimals=0)
-    nvlink_bandwidth = format_number(
-        offer_value(offer, "bw_nvlink", "gpu_nvlink", "nvlink_bw", "nvlink"),
-        decimals=1,
-    )
-    ram_speed = offer_value(offer, "cpu_ram_speed", "ram_speed", "ram_mhz")
-    if ram_speed == "n/a":
-        ram_speed = "unknown"
-
-    details = (
-        f"Offer {offer_value(offer, 'id')} (machine {offer_value(offer, 'machine_id')})",
-        "  Price: "
-        f"{format_price(offer_value(offer, 'dph_total', 'dph'))}/h; "
-        f"minimum bid {format_price(offer_value(offer, 'min_bid'))}/h; "
-        f"transfer ${download_cost} down / ${upload_cost} up per TB; "
-        f"storage {format_price(offer_value(offer, 'storage_cost'))}",
-        "  CPU: "
-        f"{offer_value(offer, 'cpu_name', 'cpu_model')}; "
-        f"{offer_value(offer, 'cpu_cores', 'cpu_cores_effective', 'cpu_count')} cores; "
-        f"{format_number(offer_value(offer, 'cpu_ghz'), decimals=1)} GHz; "
-        f"architecture {offer_value(offer, 'cpu_arch')}",
-        f"  System RAM: {cpu_ram} MB; speed {ram_speed}",
-        "  GPU: "
-        f"{offer_value(offer, 'num_gpus')} x {offer_value(offer, 'gpu_name')}; "
-        f"{gpu_ram} MB each ({gpu_total_ram} MB total); "
-        f"architecture {offer_value(offer, 'gpu_arch')}; "
-        f"compute capability {offer_value(offer, 'compute_cap')}; "
-        f"memory {format_number(offer_value(offer, 'gpu_mem_bw'), decimals=1)} GB/s; "
-        f"power {format_number(offer_value(offer, 'gpu_max_power'), decimals=0)} W; "
-        f"temperature {format_number(offer_value(offer, 'gpu_max_temp'), decimals=0)} °C",
-        "  Links: "
-        f"PCIe gen {offer_value(offer, 'pci_gen')}, "
-        f"{format_number(offer_value(offer, 'pcie_bw'), decimals=1)} GB/s; "
-        f"NVLink bandwidth {nvlink_bandwidth} GB/s",
-    )
-    print("\n".join(details), file=sys.stderr)
-
-
 def main() -> int:
     args = parse_args()
 
@@ -258,7 +178,10 @@ def main() -> int:
         upload_cost = transfer_cost_per_tb(offer, "inet_up_cost")
 
         if args.verbose:
-            print_verbose_offer(offer, download_cost, upload_cost)
+            print(
+                format_offer_info(offer, download_cost, upload_cost),
+                file=sys.stderr,
+            )
 
         if str(machine_id) in blacklist:
             print(
