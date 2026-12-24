@@ -77,10 +77,10 @@ Known bugs and issues, ordered roughly by severity.
   those env vars into the onstart environment, the watchdog exits immediately
   and the auto-destroy never happens — a forgotten instance keeps billing.
   Verify these vars actually exist on a Vast.ai instance.
-- [ ] Config copy-paste error: `models/qwen3-coder-30B-q4_k_m.conf` sets
+- [x] Config copy-paste error: `models/qwen3-coder-30B-q4_k_m.conf` sets
   `HF_MODEL="unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"` — the filename says
   Qwen3-Coder-30B but the model is Qwen4-35B.
-- [ ] `MIN_VRAM` units — verify GB vs MB: the schema says "Minimum VRAM in
+- [X] `MIN_VRAM` units — verify GB vs MB: the schema says "Minimum VRAM in
   GB" and the query builds `gpu_ram>={min_vram}` (e.g. `>=32`). Vast.ai's
   `gpu_ram` field is typically in **MB** (e.g. 32768). If so, `gpu_ram>=32`
   matches nearly every GPU and the VRAM filter is effectively a no-op.

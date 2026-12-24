@@ -83,7 +83,7 @@ def query_from_model_file(path: Path) -> str:
         raise ValueError(f"model settings file is missing required values: {missing}")
 
     num_gpus = settings.get("NUM_GPUS", "1")
-    min_vram = settings["MIN_VRAM"]
+    min_vram = int(settings["MIN_VRAM"])  # vastai SDK  is wrong. Setting min_vram is MB, searches nothing so use GB.
     disk = settings["DISK"]
     max_price = settings["MAX_PRICE"]
     gpu_names = settings["GPU_NAMES"]
